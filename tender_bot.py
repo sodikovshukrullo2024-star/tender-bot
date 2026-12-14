@@ -203,7 +203,16 @@ def collect_lots(page):
         if parent_disabled:
             break
         first_before = cards[0]["href"] if cards else ""
-        nxt.click()
+        # The "›" link can be hidden/covered (e.g. on the last page), which made
+        # nxt.click() hang 30s and crash the whole run. Use a short timeout,
+        # fall back to a JS click, and if that fails just stop paginating.
+        try:
+            nxt.click(timeout=8000)
+        except Exception:
+            try:
+                nxt.evaluate("e => e.click()")
+            except Exception:
+                break
         try:
             page.wait_for_function(
                 "h => { const a = document.querySelector('a[href^=\"/auction/detail/\"]'); return a && a.getAttribute('href') !== h; }",
